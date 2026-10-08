@@ -1,0 +1,3 @@
+Retrieval-Augmented Generation combines retrieval with language generation. A RAG system first searches a knowledge collection for relevant passages and then provides those passages to a language model as context. This helps the model answer questions using external or private information rather than relying only on its pretraining.
+
+A typical RAG pipeline includes document ingestion, text splitting, embedding generation, vector storage, semantic retrieval, context construction, and response generation. Retrieval quality is important because the language model can only ground its response in the evidence it receives.

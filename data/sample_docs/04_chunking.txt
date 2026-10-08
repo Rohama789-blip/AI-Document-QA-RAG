@@ -1,0 +1,3 @@
+Document chunking divides long documents into smaller pieces before embedding. Smaller chunks make retrieval more focused because the vector represents a narrower topic. Overlap between neighboring chunks helps preserve context when a useful sentence occurs near a chunk boundary.
+
+Chunk size and overlap are design parameters. Very small chunks may lose context, while very large chunks may retrieve unrelated information. A practical RAG system experiments with chunk size, overlap and top-k retrieval.

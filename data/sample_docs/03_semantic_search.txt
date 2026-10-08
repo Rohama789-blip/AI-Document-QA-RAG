@@ -1,0 +1,3 @@
+Semantic search focuses on meaning rather than only exact words. Keyword search may fail when the query and document use different vocabulary. Embedding-based semantic search can connect related concepts even when the wording differs.
+
+Vector databases such as ChromaDB and FAISS can store embeddings and efficiently search for nearby vectors. Similarity or distance values help indicate how closely a retrieved chunk matches the user's query.

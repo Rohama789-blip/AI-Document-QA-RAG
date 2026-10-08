@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>AI Document Knowledge Assistant</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', path='style.css') }}"
+    >
+</head>
+
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+
+<!-- ======================================================
+     HEADER
+====================================================== -->
+
+<header class="topbar">
+
+    <div>
+        <div class="brand">
+            DOC<span>AI</span>
+        </div>
+
+        <div class="subtitle">
+            AI-Powered Document Question Answering System
+        </div>
+    </div>
+
+    <div class="badge">
+        RAG • Semantic Search • Prompt Engineering
+    </div>
+
+</header>
+
+
+<!-- ======================================================
+     MAIN LAYOUT
+====================================================== -->
+
+<main class="layout">
+
+
+    <!-- ==================================================
+         SIDEBAR
+    ================================================== -->
+
+    <aside class="sidebar">
+
+
+        <!-- KNOWLEDGE BASE -->
+
+        <section class="panel">
+
+            <div class="section-title">
+                Knowledge Base
+            </div>
+
+
+            <div class="stat">
+
+                <strong id="chunkCount">
+                    {{ stats.chunks }}
+                </strong>
+
+                <span>
+                    indexed chunks
+                </span>
+
+            </div>
+
+
+            <!-- FILE INPUT -->
+
+            <label class="upload">
+
+                <input
+                    id="pdfFiles"
+                    type="file"
+                    accept=".pdf"
+                >
+
+                <span class="upload-icon">
+                    ↑
+                </span>
+
+                <b>
+                    Upload PDF
+                </b>
+
+                <small>
+                    PDF documents only
+                </small>
+
+            </label>
+
+
+            <!-- UPLOAD BUTTON -->
+
+            <button
+                type="button"
+                class="primary"
+                onclick="uploadFiles()"
+            >
+                Index Document
+            </button>
+
+
+            <!-- CLEAR BUTTON -->
+
+            <button
+                type="button"
+                class="danger"
+                onclick="clearKnowledge()"
+            >
+                Clear knowledge base
+            </button>
+
+
+            <!-- UPLOAD STATUS -->
+
+            <div
+                id="uploadStatus"
+                class="status"
+            ></div>
+
+        </section>
+
+
+
+        <!-- ==================================================
+             PROMPT TECHNIQUE
+        ================================================== -->
+
+        <section class="panel">
+
+            <div class="section-title">
+                Prompt Technique
+            </div>
+
+
+            <select id="promptMode">
+
+                <option value="role">
+                    Role-based prompting
+                </option>
+
+                <option value="few-shot">
+                    Few-shot prompting
+                </option>
+
+                <option value="zero-shot">
+                    Zero-shot prompting
+                </option>
+
+            </select>
+
+
+            <p class="hint">
+                Try the same question with each technique,
+                then open the comparison panel.
+            </p>
+
+        </section>
+
+
+
+        <!-- ==================================================
+             ASSIGNMENT COVERAGE
+        ================================================== -->
+
+        <section class="panel mini">
+
+            <div class="section-title">
+                Assignment Coverage
+            </div>
+
+            <div class="check">
+                ✓ 3 prompt templates
+            </div>
+
+            <div class="check">
+                ✓ Embeddings
+            </div>
+
+            <div class="check">
+                ✓ ChromaDB
+            </div>
+
+            <div class="check">
+                ✓ Top-3 semantic retrieval
+            </div>
+
+            <div class="check">
+                ✓ Similarity scores
+            </div>
+
+            <div class="check">
+                ✓ 5-question comparison
+            </div>
+
+        </section>
+
+    </aside>
+
+
+
+    <!-- ==================================================
+         WORKSPACE
+    ================================================== -->
+
+    <section class="workspace">
+
+
+        <!-- HERO -->
+
+        <div class="hero">
+
+            <div class="eyebrow">
+                YOUR DOCUMENTS, YOUR KNOWLEDGE
+            </div>
+
+            <h1>
+                Ask questions.<br>
+                <span>Get grounded answers.</span>
+            </h1>
+
+            <p>
+                Upload your documents and let embeddings
+                retrieve the most relevant passages before
+                the LLM answers.
+            </p>
+
+        </div>
+
+
+
+        <!-- CHAT -->
+
+        <div
+            id="chat"
+            class="chat"
+        >
+
+            <div class="welcome">
+
+                <div class="ai-mark">
+                    ✦
+                </div>
+
+                <h2>
+                    Ready when you are.
+                </h2>
+
+                <p>
+                    Upload a PDF document, then ask
+                    a question about its contents.
+                </p>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- QUESTION COMPOSER -->
+
+        <div class="composer">
+
+            <textarea
+                id="question"
+                placeholder="Ask something about your documents…"
+                onkeydown="handleKey(event)"
+            ></textarea>
+
+
+            <button
+                type="button"
+                class="send"
+                onclick="askQuestion()"
+            >
+                →
+            </button>
+
+        </div>
+
+
+
+        <!-- TOOLS -->
+
+        <div class="tools-row">
+
+            <button
+                type="button"
+                onclick="comparePrompts()"
+            >
+                Compare all 3 prompting techniques
+            </button>
+
+            <span>
+                Top 3 chunks are retrieved for every question.
+            </span>
+
+        </div>
+
+
+
+        <!-- SOURCES -->
+
+        <div
+            id="sources"
+            class="sources"
+        ></div>
+
+
+
+        <!-- COMPARISON -->
+
+        <div
+            id="comparison"
+            class="comparison"
+        ></div>
+
+    </section>
+
+</main>
+
+
+
+<!-- ======================================================
+     JAVASCRIPT
+====================================================== -->
+
+<script
+    src="{{ url_for('static', path='script.js') }}"
+></script>
+
+</body>
+
+</html>

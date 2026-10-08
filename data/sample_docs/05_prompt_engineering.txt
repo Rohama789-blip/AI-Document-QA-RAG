@@ -1,0 +1,3 @@
+Prompt engineering is the practice of designing instructions that guide a language model toward useful outputs. Zero-shot prompting gives the model a task without examples. Few-shot prompting provides a small number of examples that demonstrate the expected behavior. Role-based prompting assigns a role or perspective, such as a technical document analyst.
+
+Good prompts can define the task, evidence boundaries, output style and rules for uncertainty. In a document QA system, an important rule is to answer only from retrieved context and avoid inventing unsupported facts.
