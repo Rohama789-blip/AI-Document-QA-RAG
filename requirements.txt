@@ -9,4 +9,3 @@ sentence-transformers
 pypdf
 groq
 numpy
-gradio
