@@ -1,13 +1,3 @@
----
-title: AI Document QA RAG
-emoji: 📚
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # 🤖 AI Document QA — RAG Assistant
 
 An AI-powered **Retrieval-Augmented Generation (RAG)** application that allows users to upload documents and ask questions based on their content.
@@ -37,21 +27,32 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Open `http://127.0.0.1:8000`.
+Open:
 
-## ☁️ Deploy on Hugging Face Spaces
-
-This repository is configured for a Docker-based Hugging Face Space. The app listens on port `7860`.
-
-Add your `GROQ_API_KEY` in the Space settings under **Settings → Variables and secrets**. Do not commit API keys to this repository.
-
-**Storage note:** the default local ChromaDB and upload directories are temporary on free Space hardware and may reset when the Space restarts. Use persistent storage for documents you need to keep.
+```text
+http://127.0.0.1:8000
+```
 
 ## 📖 How It Works
 
 ```text
-Document Upload → Text Extraction → Chunking → Embeddings → ChromaDB
-User Question → Semantic Search → Groq LLM → Answer + Sources
+Document Upload
+      ↓
+Text Extraction
+      ↓
+Text Chunking
+      ↓
+Embeddings
+      ↓
+ChromaDB
+      ↓
+User Question
+      ↓
+Semantic Search
+      ↓
+Groq LLM
+      ↓
+AI Answer + Sources
 ```
 
 ## 📌 Usage
