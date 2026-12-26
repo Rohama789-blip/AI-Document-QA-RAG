@@ -107,8 +107,10 @@ async def upload_file(
         )
 
         return {
-            "success": True,
-            "message": result["message"],
+            "success": bool(result["added"]),
+            "message": result["message"] if result["added"] else (
+                "No documents were indexed. Check the rejected files below."
+            ),
             "added": result["added"],
             "rejected": result["rejected"],
             "stats": result["stats"]
@@ -217,7 +219,7 @@ async def compare_question(question: str):
 
         results = compare_prompts(
             question=question,
-            retrieved_chunks=retrieved_chunks
+            chunks=retrieved_chunks
         )
 
         return {
