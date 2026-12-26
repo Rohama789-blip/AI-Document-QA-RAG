@@ -12,6 +12,18 @@ A document intelligence workspace that lets users upload PDF, TXT and Markdown f
 - **Knowledge-base controls:** View indexed chunk counts, refresh index stats and clear the local knowledge base.
 - **Responsive workspace:** Premium dark interface with drag-and-drop upload, mobile layout and accessible status feedback.
 
+## Screenshots
+
+### Main workspace
+
+![DocuMind main workspace](docs/screenshots/documind-workspace.webp)
+
+### Evidence, index controls and prompt evaluation
+
+![DocuMind evidence and prompt evaluation](docs/screenshots/documind-evidence-and-evaluation.webp)
+
+> Screenshots are stored in `docs/screenshots/` so the README stays portable and renders correctly on GitHub.
+
 ## Architecture
 
 ```text
