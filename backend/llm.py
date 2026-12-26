@@ -74,6 +74,8 @@ def _call(prompt):
     return response.choices[0].message.content.strip()
 
 def answer_question(question, chunks, mode="role"):
+    if mode not in PROMPT_MODES:
+        raise ValueError(f"Unsupported prompt mode: {mode}")
     return _call(_prompt(question, chunks, mode))
 
 def compare_prompts(question, chunks):
