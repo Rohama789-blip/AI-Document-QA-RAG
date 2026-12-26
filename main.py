@@ -164,8 +164,8 @@ async def ask_question(
 
         answer = answer_question(
             question=question,
-            retrieved_chunks=retrieved_chunks,
-            prompt_mode=prompt_mode
+            chunks=retrieved_chunks,
+            mode=prompt_mode
         )
 
         return {
