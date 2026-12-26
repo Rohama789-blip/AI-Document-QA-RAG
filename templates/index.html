@@ -1,348 +1,106 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>AI Document Knowledge Assistant</title>
-
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', path='style.css') }}"
-    >
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="An AI document intelligence workspace powered by retrieval-augmented generation.">
+  <title>DocuMind — AI Knowledge Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
 </head>
-
 <body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="DocuMind home"><span class="brand-mark">D</span><span>docu<span class="brand-accent">mind</span></span></a>
+    <div class="topbar-center"><span class="status-dot"></span> LOCAL WORKSPACE <span class="topbar-divider">/</span> RAG ENGINE</div>
+    <div class="topbar-right"><span class="secure-label"><span class="lock">⌑</span> Private session</span><span class="avatar">AI</span></div>
+  </header>
 
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-
-
-<!-- ======================================================
-     HEADER
-====================================================== -->
-
-<header class="topbar">
-
-    <div>
-        <div class="brand">
-            DOC<span>AI</span>
-        </div>
-
-        <div class="subtitle">
-            AI-Powered Document Question Answering System
-        </div>
-    </div>
-
-    <div class="badge">
-        RAG • Semantic Search • Prompt Engineering
-    </div>
-
-</header>
-
-
-<!-- ======================================================
-     MAIN LAYOUT
-====================================================== -->
-
-<main class="layout">
-
-
-    <!-- ==================================================
-         SIDEBAR
-    ================================================== -->
-
+  <main class="app-shell">
     <aside class="sidebar">
+      <div class="side-heading"><span>WORKSPACE</span><span class="side-indicator">●</span></div>
+      <div class="nav-item active"><span class="nav-icon">▦</span> Knowledge base <span class="nav-count" id="navChunkCount">{{ stats.chunks }}</span></div>
+      <div class="nav-item"><span class="nav-icon">✧</span> Document assistant</div>
+      <div class="sidebar-divider"></div>
 
+      <section class="side-section">
+        <div class="section-heading"><span>YOUR DOCUMENTS</span><span class="tiny-label">INDEX</span></div>
+        <div class="upload-zone" id="dropZone">
+          <input id="pdfFiles" type="file" accept=".pdf,.txt,.md" multiple>
+          <div class="upload-symbol">↑</div>
+          <strong>Drop files to index</strong>
+          <span>or <label for="pdfFiles" class="browse-link">browse files</label></span>
+          <small>PDF, TXT or Markdown · multiple files</small>
+        </div>
+        <button class="button button-primary full-width" id="uploadButton" type="button" onclick="uploadFiles()"><span>＋</span> Add to knowledge base</button>
+        <div id="selectedFiles" class="selected-files">No files selected</div>
+        <div id="uploadStatus" class="inline-status" role="status" aria-live="polite"></div>
+      </section>
 
-        <!-- KNOWLEDGE BASE -->
+      <section class="side-section collection-card">
+        <div class="section-heading"><span>INDEX OVERVIEW</span><span class="live-pill">LIVE</span></div>
+        <div class="metric"><strong id="chunkCount">{{ stats.chunks }}</strong><span>Text chunks indexed</span></div>
+        <div class="metric-foot"><span class="metric-dot"></span> Vector store connected</div>
+        <button class="button button-quiet full-width" type="button" onclick="refreshStats()">↻ Refresh index stats</button>
+        <button class="button button-danger full-width" type="button" onclick="clearKnowledge()">Clear knowledge base</button>
+      </section>
 
-        <section class="panel">
-
-            <div class="section-title">
-                Knowledge Base
-            </div>
-
-
-            <div class="stat">
-
-                <strong id="chunkCount">
-                    {{ stats.chunks }}
-                </strong>
-
-                <span>
-                    indexed chunks
-                </span>
-
-            </div>
-
-
-            <!-- FILE INPUT -->
-
-            <label class="upload">
-
-                <input
-                    id="pdfFiles"
-                    type="file"
-                    accept=".pdf"
-                >
-
-                <span class="upload-icon">
-                    ↑
-                </span>
-
-                <b>
-                    Upload PDF
-                </b>
-
-                <small>
-                    PDF documents only
-                </small>
-
-            </label>
-
-
-            <!-- UPLOAD BUTTON -->
-
-            <button
-                type="button"
-                class="primary"
-                onclick="uploadFiles()"
-            >
-                Index Document
-            </button>
-
-
-            <!-- CLEAR BUTTON -->
-
-            <button
-                type="button"
-                class="danger"
-                onclick="clearKnowledge()"
-            >
-                Clear knowledge base
-            </button>
-
-
-            <!-- UPLOAD STATUS -->
-
-            <div
-                id="uploadStatus"
-                class="status"
-            ></div>
-
-        </section>
-
-
-
-        <!-- ==================================================
-             PROMPT TECHNIQUE
-        ================================================== -->
-
-        <section class="panel">
-
-            <div class="section-title">
-                Prompt Technique
-            </div>
-
-
-            <select id="promptMode">
-
-                <option value="role">
-                    Role-based prompting
-                </option>
-
-                <option value="few-shot">
-                    Few-shot prompting
-                </option>
-
-                <option value="zero-shot">
-                    Zero-shot prompting
-                </option>
-
-            </select>
-
-
-            <p class="hint">
-                Try the same question with each technique,
-                then open the comparison panel.
-            </p>
-
-        </section>
-
-
-
-        <!-- ==================================================
-             ASSIGNMENT COVERAGE
-        ================================================== -->
-
-        <section class="panel mini">
-
-            <div class="section-title">
-                Assignment Coverage
-            </div>
-
-            <div class="check">
-                ✓ 3 prompt templates
-            </div>
-
-            <div class="check">
-                ✓ Embeddings
-            </div>
-
-            <div class="check">
-                ✓ ChromaDB
-            </div>
-
-            <div class="check">
-                ✓ Top-3 semantic retrieval
-            </div>
-
-            <div class="check">
-                ✓ Similarity scores
-            </div>
-
-            <div class="check">
-                ✓ 5-question comparison
-            </div>
-
-        </section>
-
+      <section class="side-section prompt-card">
+        <div class="section-heading"><span>RESPONSE STRATEGY</span></div>
+        <label class="field-label" for="promptMode">Prompt technique</label>
+        <select id="promptMode">
+          <option value="role">Role-based analysis</option>
+          <option value="few-shot">Few-shot examples</option>
+          <option value="zero-shot">Zero-shot baseline</option>
+        </select>
+        <p>Choose how the language model interprets retrieved context.</p>
+      </section>
+      <div class="sidebar-footer"><span class="footer-mark">✳</span><span>Built with retrieval-augmented generation</span></div>
     </aside>
 
+    <section class="main-content">
+      <div class="page-intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> DOCUMENT INTELLIGENCE</div>
+        <div class="intro-row"><div><h1>Knowledge, <span>within reach.</span></h1><p>Ask grounded questions across your documents. Every response is backed by retrieved context.</p></div><div class="engine-badge"><span class="engine-icon">✧</span><span><b>RAG ENGINE</b><small>Semantic retrieval</small></span></div></div>
+      </div>
 
-
-    <!-- ==================================================
-         WORKSPACE
-    ================================================== -->
-
-    <section class="workspace">
-
-
-        <!-- HERO -->
-
-        <div class="hero">
-
-            <div class="eyebrow">
-                YOUR DOCUMENTS, YOUR KNOWLEDGE
+      <div class="workspace-card">
+        <div class="workspace-toolbar"><div><span class="toolbar-icon">✧</span><span>DOCUMENT ASSISTANT</span></div><span class="model-tag">GROQ · LLM</span></div>
+        <div id="chat" class="chat" aria-live="polite">
+          <div class="welcome-state">
+            <div class="welcome-orbit"><span>✧</span></div>
+            <div class="welcome-kicker">YOUR KNOWLEDGE WORKSPACE</div>
+            <h2>What would you like to know?</h2>
+            <p>Index a document, then ask a question. Answers are generated from the most relevant passages in your knowledge base.</p>
+            <div class="suggestion-list">
+              <button type="button" onclick="useSuggestion('Summarize the key points in my documents.')">↳ Summarize the key points</button>
+              <button type="button" onclick="useSuggestion('What are the main findings and conclusions?')">↳ Find the main findings</button>
+              <button type="button" onclick="useSuggestion('Which important facts should I know?')">↳ Extract important facts</button>
             </div>
-
-            <h1>
-                Ask questions.<br>
-                <span>Get grounded answers.</span>
-            </h1>
-
-            <p>
-                Upload your documents and let embeddings
-                retrieve the most relevant passages before
-                the LLM answers.
-            </p>
-
+          </div>
         </div>
-
-
-
-        <!-- CHAT -->
-
-        <div
-            id="chat"
-            class="chat"
-        >
-
-            <div class="welcome">
-
-                <div class="ai-mark">
-                    ✦
-                </div>
-
-                <h2>
-                    Ready when you are.
-                </h2>
-
-                <p>
-                    Upload a PDF document, then ask
-                    a question about its contents.
-                </p>
-
-            </div>
-
+        <div class="composer-wrap">
+          <div class="composer"><textarea id="question" rows="1" placeholder="Ask a question about your indexed documents…" aria-label="Your question" onkeydown="handleKey(event)"></textarea><button id="sendButton" class="send-button" type="button" onclick="askQuestion()" aria-label="Send question">↑</button></div>
+          <div class="composer-hint"><span>↵ Enter to send</span><span>Answers are grounded in retrieved document context</span></div>
         </div>
+      </div>
 
+      <section class="results-section">
+        <div class="results-heading"><div><span class="section-kicker">RETRIEVAL TRACE</span><h3>Evidence & sources</h3></div><span class="results-caption">Relevant passages used for the latest answer</span></div>
+        <div id="sources" class="sources empty-panel"><span class="empty-icon">⌕</span><span>Sources will appear here after your first question.</span></div>
+      </section>
 
-
-        <!-- QUESTION COMPOSER -->
-
-        <div class="composer">
-
-            <textarea
-                id="question"
-                placeholder="Ask something about your documents…"
-                onkeydown="handleKey(event)"
-            ></textarea>
-
-
-            <button
-                type="button"
-                class="send"
-                onclick="askQuestion()"
-            >
-                →
-            </button>
-
-        </div>
-
-
-
-        <!-- TOOLS -->
-
-        <div class="tools-row">
-
-            <button
-                type="button"
-                onclick="comparePrompts()"
-            >
-                Compare all 3 prompting techniques
-            </button>
-
-            <span>
-                Top 3 chunks are retrieved for every question.
-            </span>
-
-        </div>
-
-
-
-        <!-- SOURCES -->
-
-        <div
-            id="sources"
-            class="sources"
-        ></div>
-
-
-
-        <!-- COMPARISON -->
-
-        <div
-            id="comparison"
-            class="comparison"
-        ></div>
-
+      <section class="results-section comparison-section">
+        <div class="results-heading"><div><span class="section-kicker">PROMPT EVALUATION</span><h3>Compare response strategies</h3></div><button class="button button-outline" type="button" onclick="comparePrompts()">Compare all 3 ↗</button></div>
+        <p class="section-description">Run the same question through zero-shot, few-shot and role-based prompting to inspect how the instruction strategy changes the answer.</p>
+        <div id="comparison" class="comparison empty-panel"><span class="empty-icon">⇄</span><span>Run a comparison to see all three strategies side by side.</span></div>
+      </section>
+      <footer class="page-footer"><span>DOCUMIND · AI DOCUMENT QA</span><span>FASTAPI <i>·</i> CHROMADB <i>·</i> SENTENCE TRANSFORMERS <i>·</i> GROQ</span></footer>
     </section>
-
-</main>
-
-
-
-<!-- ======================================================
-     JAVASCRIPT
-====================================================== -->
-
-<script
-    src="{{ url_for('static', path='script.js') }}"
-></script>
-
+  </main>
+  <script src="{{ url_for('static', path='script.js') }}"></script>
 </body>
-
 </html>
