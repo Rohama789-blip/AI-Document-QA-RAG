@@ -14,15 +14,13 @@ A document intelligence workspace that lets users upload PDF, TXT and Markdown f
 
 ## Screenshots
 
-### Main workspace
+## Screenshots
 
-![DocuMind main workspace](docs/screenshots/documind-workspace.webp)
+### DocuMind Workspace
+![DocuMind Workspace](docs/screenshots/documind-workspace.webp.png)
 
-### Evidence, index controls and prompt evaluation
-
-![DocuMind evidence and prompt evaluation](docs/screenshots/documind-evidence-and-evaluation.webp)
-
-> Screenshots are stored in `docs/screenshots/` so the README stays portable and renders correctly on GitHub.
+### Evidence and Prompt Evaluation
+![Evidence and Evaluation](docs/screenshots/documind-evidence-and-evaluation.webp.png)
 
 ## Architecture
 
