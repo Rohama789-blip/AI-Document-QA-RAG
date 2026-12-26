@@ -1,417 +1,265 @@
-// =====================================================
-// UPLOAD
-// =====================================================
+const byId = (id) => document.getElementById(id);
+let lastQuestion = "";
+
+function setStatus(message, kind = "") {
+  const node = byId("uploadStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.className = "inline-status " + kind;
+}
+
+function useSuggestion(value) {
+  const input = byId("question");
+  input.value = value;
+  input.focus();
+}
+
+function addMessage(role, text, options = {}) {
+  const chat = byId("chat");
+  const welcome = chat.querySelector(".welcome-state");
+  if (welcome) welcome.remove();
+
+  const row = document.createElement("div");
+  row.className = "chat-message " + (role === "user" ? "user" : "assistant");
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "user" ? "Y" : "✧";
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+  const label = document.createElement("div");
+  label.className = "message-label";
+  label.textContent = role === "user" ? "YOU" : "DOCUMIND";
+
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble" + (options.error ? " error" : "");
+  bubble.textContent = text;
+
+  body.append(label, bubble);
+  row.append(avatar, body);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return bubble;
+}
+
+function setBusy(busy) {
+  byId("sendButton").disabled = busy;
+  byId("sendButton").textContent = busy ? "…" : "↑";
+}
 
 async function uploadFiles() {
+  const input = byId("pdfFiles");
+  const files = Array.from(input.files || []);
+  if (!files.length) {
+    setStatus("Select one or more PDF, TXT or Markdown files first.", "inline-error");
+    return;
+  }
 
-    console.log("UPLOAD BUTTON CLICKED");
+  const formData = new FormData();
+  files.forEach(file => formData.append("files", file));
+  const button = byId("uploadButton");
+  button.disabled = true;
+  button.textContent = "Indexing documents…";
+  setStatus("Uploading files and generating embeddings…");
 
-    const input = document.getElementById("pdfFiles");
-    const status = document.getElementById("uploadStatus");
+  try {
+    const response = await fetch("/upload", { method: "POST", body: formData });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || data.message || "Upload request failed.");
 
-    if (!input) {
-        console.error("pdfFiles input not found");
-        return;
+    updateChunkCounts(data.stats?.chunks ?? 0);
+    const added = (data.added || []).map(item => item.filename + " (" + item.chunks + " chunks)");
+    const rejected = (data.rejected || []).map(item => item.filename + ": " + item.reason);
+    let summary = added.length ? "Indexed: " + added.join(", ") : "No files indexed.";
+    if (rejected.length) summary += " Rejected: " + rejected.join(" · ");
+    setStatus(summary, added.length ? "" : "inline-error");
+    if (added.length) {
+      addMessage("assistant", "Your documents have been indexed. Ask a question to retrieve relevant passages.");
     }
-
-    if (!status) {
-        console.error("uploadStatus not found");
-        return;
-    }
-
-    if (input.files.length === 0) {
-
-        status.innerText =
-            "⚠️ Please select a PDF, TXT or MD file.";
-
-        return;
-    }
-
-    const file = input.files[0];
-
-    console.log("Selected file:", file.name);
-
-    const formData = new FormData();
-
-    // IMPORTANT
-    formData.append("file", file);
-
-    status.innerText =
-        "⏳ Uploading and indexing...";
-
-    try {
-
-        const response = await fetch(
-            "/upload",
-            {
-                method: "POST",
-                body: formData
-            }
-        );
-
-        console.log(
-            "Upload HTTP status:",
-            response.status
-        );
-
-        const data = await response.json();
-
-        console.log(
-            "Upload response:",
-            data
-        );
-
-        if (data.success) {
-
-            const chunks =
-                data.stats?.chunks ?? 0;
-
-            status.innerText =
-                "✅ " +
-                data.message +
-                " Chunks: " +
-                chunks;
-
-            const chunkCount =
-                document.getElementById("chunkCount");
-
-            if (chunkCount) {
-                chunkCount.innerText = chunks;
-            }
-
-        } else {
-
-            status.innerText =
-                "❌ " +
-                (data.message || "Upload failed.");
-        }
-
-    } catch (error) {
-
-        console.error(
-            "UPLOAD ERROR:",
-            error
-        );
-
-        status.innerText =
-            "❌ Upload error: " +
-            error.message;
-    }
+    input.value = "";
+    byId("selectedFiles").textContent = "No files selected";
+  } catch (error) {
+    setStatus("Upload failed: " + error.message, "inline-error");
+  } finally {
+    button.disabled = false;
+    button.innerHTML = "<span>＋</span> Add to knowledge base";
+  }
 }
 
+function updateChunkCounts(count) {
+  byId("chunkCount").textContent = count;
+  byId("navChunkCount").textContent = count;
+}
 
-// =====================================================
-// ASK QUESTION
-// =====================================================
+async function refreshStats() {
+  try {
+    const response = await fetch("/stats");
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Could not load index stats.");
+    updateChunkCounts(data.stats?.chunks ?? 0);
+    setStatus("Index statistics refreshed.");
+  } catch (error) {
+    setStatus(error.message, "inline-error");
+  }
+}
 
 async function askQuestion() {
+  const input = byId("question");
+  const question = input.value.trim();
+  if (!question) return;
+  lastQuestion = question;
+  addMessage("user", question);
+  input.value = "";
+  setBusy(true);
+  const pending = addMessage("assistant", "Searching your knowledge base and preparing a grounded response…");
+  pending.classList.add("loading-text");
 
-    const input =
-        document.getElementById("question");
-
-    const chat =
-        document.getElementById("chat");
-
-    const mode =
-        document.getElementById("promptMode");
-
-    if (!input) return;
-
-    const question =
-        input.value.trim();
-
-    if (!question) return;
-
-
-    // User message
-    const userDiv =
-        document.createElement("div");
-
-    userDiv.className =
-        "message user-message";
-
-    userDiv.innerHTML = `
-        <div class="message-label">YOU</div>
-        <div class="message-content"></div>
-    `;
-
-    userDiv.querySelector(
-        ".message-content"
-    ).textContent = question;
-
-    chat.appendChild(userDiv);
-
-
-    input.value = "";
-
-
-    // Loading
-    const loading =
-        document.createElement("div");
-
-    loading.className =
-        "message assistant-message";
-
-    loading.innerHTML = `
-        <div class="message-label">DOC AI</div>
-        <div class="message-content">
-            ⏳ Thinking...
-        </div>
-    `;
-
-    chat.appendChild(loading);
-
-
-    try {
-
-        const params =
-            new URLSearchParams();
-
-        params.append(
-            "question",
-            question
-        );
-
-        params.append(
-            "prompt_mode",
-            mode ? mode.value : "zero-shot"
-        );
-
-
-        const response =
-            await fetch(
-                "/ask?" + params.toString(),
-                {
-                    method: "POST"
-                }
-            );
-
-
-        const data =
-            await response.json();
-
-
-        loading.remove();
-
-
-        const aiDiv =
-            document.createElement("div");
-
-        aiDiv.className =
-            "message assistant-message";
-
-        aiDiv.innerHTML = `
-            <div class="message-label">DOC AI</div>
-            <div class="message-content"></div>
-        `;
-
-
-        const content =
-            aiDiv.querySelector(
-                ".message-content"
-            );
-
-
-        if (data.success) {
-
-            content.textContent =
-                data.answer;
-
-            showSources(
-                data.sources || []
-            );
-
-        } else {
-
-            content.textContent =
-                "⚠️ " +
-                (data.message || "No answer found.");
-        }
-
-
-        chat.appendChild(aiDiv);
-
-        chat.scrollTop =
-            chat.scrollHeight;
-
-    } catch (error) {
-
-        loading.remove();
-
-        console.error(
-            "ASK ERROR:",
-            error
-        );
-
-        const errorDiv =
-            document.createElement("div");
-
-        errorDiv.className =
-            "message assistant-message";
-
-        errorDiv.innerHTML = `
-            <div class="message-label">DOC AI</div>
-            <div class="message-content">
-                ❌ ${error.message}
-            </div>
-        `;
-
-        chat.appendChild(errorDiv);
+  try {
+    const params = new URLSearchParams({ question, prompt_mode: byId("promptMode").value });
+    const response = await fetch("/ask?" + params.toString(), { method: "POST" });
+    const data = await response.json();
+    pending.classList.remove("loading-text");
+    if (!response.ok || !data.success) {
+      pending.textContent = data.message || "The question could not be answered.";
+      pending.classList.add("error");
+      renderSources([]);
+      return;
     }
+    pending.textContent = data.answer || "No answer was returned.";
+    renderSources(data.sources || []);
+  } catch (error) {
+    pending.classList.remove("loading-text");
+    pending.textContent = "Request failed: " + error.message;
+    pending.classList.add("error");
+  } finally {
+    setBusy(false);
+    input.focus();
+  }
 }
 
-
-// =====================================================
-// SOURCES
-// =====================================================
-
-function showSources(sources) {
-
-    const container =
-        document.getElementById("sources");
-
-    if (!container) return;
-
-    container.innerHTML = "";
-
-    if (!sources.length) return;
-
-
-    const title =
-        document.createElement("div");
-
-    title.className =
-        "sources-title";
-
-    title.innerText =
-        "Retrieved Sources";
-
-    container.appendChild(title);
-
-
-    sources.forEach(
-        (source, index) => {
-
-            const div =
-                document.createElement("div");
-
-            div.className =
-                "source-card";
-
-            div.innerHTML = `
-                <strong>
-                    ${source.source || "Unknown"}
-                </strong>
-
-                <small>
-                    Page: ${source.page || 1}
-                    |
-                    Chunk: ${source.chunk || 0}
-                    |
-                    Similarity: ${source.similarity ?? 0}
-                </small>
-
-                <p>
-                    ${source.text || ""}
-                </p>
-            `;
-
-            container.appendChild(div);
-        }
-    );
+function renderSources(sources) {
+  const container = byId("sources");
+  container.replaceChildren();
+  if (!sources.length) {
+    container.className = "sources empty-panel";
+    const icon = document.createElement("span");
+    icon.className = "empty-icon";
+    icon.textContent = "⌕";
+    const message = document.createElement("span");
+    message.textContent = "No retrieved evidence is available for this response.";
+    container.append(icon, message);
+    return;
+  }
+  container.className = "sources";
+  sources.forEach(source => {
+    const card = document.createElement("article");
+    card.className = "source-card";
+    const head = document.createElement("div");
+    head.className = "source-head";
+    const name = document.createElement("strong");
+    name.className = "source-name";
+    name.textContent = source.source || "Unknown source";
+    const score = document.createElement("span");
+    score.className = "source-meta score";
+    score.textContent = "Similarity " + (source.similarity ?? "—");
+    head.append(name, score);
+    const meta = document.createElement("div");
+    meta.className = "source-meta";
+    meta.textContent = "Page " + (source.page ?? 1) + " · Chunk " + (source.chunk ?? 0) + " · Distance " + (source.distance ?? "—");
+    const text = document.createElement("p");
+    text.className = "source-text";
+    text.textContent = source.text || "";
+    card.append(head, meta, text);
+    container.appendChild(card);
+  });
 }
 
+async function comparePrompts() {
+  const question = (byId("question").value.trim() || lastQuestion).trim();
+  if (!question) {
+    addMessage("assistant", "Enter a question first, then run the prompt comparison.", { error: true });
+    byId("question").focus();
+    return;
+  }
+  const container = byId("comparison");
+  container.className = "comparison empty-panel";
+  container.textContent = "Running three prompt strategies…";
+  const button = document.querySelector(".comparison-section .button-outline");
+  if (button) button.disabled = true;
 
-// =====================================================
-// CLEAR
-// =====================================================
+  try {
+    const params = new URLSearchParams({ question });
+    const response = await fetch("/compare?" + params.toString(), { method: "POST" });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Comparison failed.");
+    container.replaceChildren();
+    container.className = "comparison comparison-grid";
+    (data.results || []).forEach(result => {
+      const card = document.createElement("article");
+      card.className = "compare-card";
+      const title = document.createElement("h4");
+      title.textContent = result.mode || result.key;
+      const answer = document.createElement("p");
+      answer.textContent = result.answer || "No response.";
+      if ((result.answer || "").startsWith("Error:")) answer.classList.add("inline-error");
+      card.append(title, answer);
+      container.appendChild(card);
+    });
+    if (!data.results?.length) throw new Error("The model returned no comparison results.");
+  } catch (error) {
+    container.className = "comparison empty-panel";
+    container.textContent = "Comparison unavailable: " + error.message;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 
 async function clearKnowledge() {
-
-    if (
-        !confirm(
-            "Clear the complete knowledge base?"
-        )
-    ) {
-        return;
-    }
-
-    try {
-
-        const response =
-            await fetch(
-                "/clear",
-                {
-                    method: "DELETE"
-                }
-            );
-
-        const data =
-            await response.json();
-
-        if (data.success) {
-
-            const count =
-                document.getElementById(
-                    "chunkCount"
-                );
-
-            if (count) {
-                count.innerText = "0";
-            }
-
-            const status =
-                document.getElementById(
-                    "uploadStatus"
-                );
-
-            if (status) {
-                status.innerText =
-                    "✅ Knowledge base cleared.";
-            }
-
-            const sources =
-                document.getElementById(
-                    "sources"
-                );
-
-            if (sources) {
-                sources.innerHTML = "";
-            }
-
-        } else {
-
-            alert(
-                data.message ||
-                "Clear failed."
-            );
-        }
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert(
-            "Clear error: " +
-            error.message
-        );
-    }
+  if (!confirm("Permanently clear all indexed chunks and uploaded files from this local knowledge base?")) return;
+  try {
+    const response = await fetch("/clear", { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Clear operation failed.");
+    updateChunkCounts(0);
+    setStatus("Knowledge base cleared.");
+    renderSources([]);
+    const comparison = byId("comparison");
+    comparison.className = "comparison empty-panel";
+    comparison.textContent = "Run a comparison to see all three strategies side by side.";
+    addMessage("assistant", "The knowledge base has been cleared. Upload documents to start a new session.");
+  } catch (error) {
+    setStatus("Clear failed: " + error.message, "inline-error");
+  }
 }
-
-
-// =====================================================
-// ENTER KEY
-// =====================================================
 
 function handleKey(event) {
-
-    if (
-        event.key === "Enter" &&
-        !event.shiftKey
-    ) {
-
-        event.preventDefault();
-
-        askQuestion();
-    }
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    askQuestion();
+  }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const input = byId("pdfFiles");
+  input.addEventListener("change", () => {
+    const files = Array.from(input.files || []);
+    byId("selectedFiles").textContent = files.length
+      ? files.map(file => file.name).join(" · ")
+      : "No files selected";
+  });
+  const zone = byId("dropZone");
+  ["dragenter", "dragover"].forEach(type => zone.addEventListener(type, event => {
+    event.preventDefault();
+    zone.classList.add("drag-over");
+  }));
+  ["dragleave", "drop"].forEach(type => zone.addEventListener(type, event => {
+    event.preventDefault();
+    zone.classList.remove("drag-over");
+  }));
+  zone.addEventListener("drop", event => {
+    if (event.dataTransfer?.files?.length) {
+      input.files = event.dataTransfer.files;
+      input.dispatchEvent(new Event("change"));
+    }
+  });
+});
